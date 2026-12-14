@@ -22,6 +22,9 @@
   --shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
   --shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.10);
 
+  /* Strong ease-out: fast start, gentle settle (built-in `ease` is too weak) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
           "Inter", "Helvetica Neue", "Apple SD Gothic Neo", "Pretendard",
           "Segoe UI", Arial, sans-serif;
@@ -81,13 +84,26 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 52px;
+  -webkit-tap-highlight-color: transparent;  /* own :active feedback replaces the gray flash */
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Taps fire immediately; control labels don't get selected on long-press */
+a, button {
+  touch-action: manipulation;
+}
+
+button {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 body {
   font-family: var(--font);
   font-size: 17px;
   line-height: 1.47;
-  letter-spacing: -0.022em;
+  /* Tracking is size-specific: body stays near 0, headings tighten on their own rules */
+  letter-spacing: 0;
   color: var(--text);
   background: var(--bg);
   transition: background-color 0.3s ease, color 0.3s ease;
@@ -98,10 +114,6 @@ body {
 a {
   color: var(--link);
   text-decoration: none;
-}
-
-a:hover {
-  text-decoration: underline;
 }
 
 ul {
@@ -123,7 +135,28 @@ nav {
   background: var(--nav-bg);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 1px solid var(--line-soft);
+  /* No hard divider at the top of the page; it fades in once content scrolls under */
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s ease;
+}
+
+nav.scrolled {
+  border-bottom-color: var(--line-soft);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  nav {
+    background: var(--bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  nav {
+    background: var(--bg);
+    border-bottom-color: var(--line);
+  }
 }
 
 .nav-inner {
@@ -150,14 +183,10 @@ nav ul {
 
 nav a {
   font-size: 12px;
+  letter-spacing: 0.01em;  /* small text reads better slightly open */
   color: var(--text);
   opacity: 0.8;
   transition: opacity 0.2s ease;
-}
-
-nav a:hover {
-  opacity: 1;
-  text-decoration: none;
 }
 
 /* Theme toggle (hidden without JS, since it can't work then) */
@@ -174,14 +203,13 @@ nav a:hover {
   color: var(--text);
   opacity: 0.8;
   cursor: pointer;
-  transition: opacity 0.2s ease, background 0.2s ease;
+  transition: opacity 0.2s ease, background 0.2s ease, transform 0.1s var(--ease-out);
 }
 
 .js .theme-toggle { display: inline-flex; }
 
-.theme-toggle:hover {
-  opacity: 1;
-  background: var(--tag-bg);
+.theme-toggle:active {
+  transform: scale(0.9);
 }
 
 .theme-toggle:focus-visible {
@@ -292,11 +320,12 @@ h2 {
   font-size: 17px;
   padding: 11px 22px;
   border-radius: 980px;
-  transition: background 0.2s ease, color 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.1s var(--ease-out);
 }
 
-.btn:hover {
-  text-decoration: none;
+/* Press feedback on touch-down, for every input type */
+.btn:active {
+  transform: scale(0.97);
 }
 
 .btn-primary {
@@ -304,18 +333,9 @@ h2 {
   color: #fff;
 }
 
-.btn-primary:hover {
-  background: var(--blue-hover);
-}
-
 .btn-secondary {
   color: var(--blue);
   box-shadow: inset 0 0 0 1px var(--blue);
-}
-
-.btn-secondary:hover {
-  background: var(--blue);
-  color: #fff;
 }
 
 .hero .bio {
@@ -390,13 +410,8 @@ h2 {
   background: var(--card-on-white);
   border-radius: 18px;
   padding: 28px 30px;
-  transition: transform 0.35s cubic-bezier(0.25, 0.1, 0.25, 1),
-              box-shadow 0.35s cubic-bezier(0.25, 0.1, 0.25, 1);
-}
-
-.card:hover {
-  transform: translateY(-3px) scale(1.005);
-  box-shadow: var(--shadow-hover);
+  transition: transform 0.25s var(--ease-out),
+              box-shadow 0.25s var(--ease-out);
 }
 
 .card-list {
@@ -508,12 +523,12 @@ h2 {
   background: rgba(210, 210, 215, 0.64);
   color: rgba(0, 0, 0, 0.56);
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease,
+              transform 0.1s var(--ease-out);
 }
 
-.carousel-btn:hover:not(:disabled) {
-  background: rgba(223, 223, 227, 0.72);
-  color: rgba(0, 0, 0, 0.64);
+.carousel-btn:active:not(:disabled) {
+  transform: scale(0.92);
 }
 
 .carousel-btn:disabled {
@@ -529,11 +544,6 @@ h2 {
 :root[data-theme="dark"] .carousel-btn {
   background: rgba(66, 66, 69, 0.72);
   color: rgba(255, 255, 255, 0.8);
-}
-
-:root[data-theme="dark"] .carousel-btn:hover:not(:disabled) {
-  background: rgba(73, 73, 76, 0.84);
-  color: #fff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -588,7 +598,7 @@ h2 {
   background: var(--tag-bg);
   padding: 4px 11px;
   border-radius: 980px;
-  letter-spacing: 0;
+  letter-spacing: 0.01em;
 }
 
 .project-item .more {
@@ -607,7 +617,7 @@ footer {
   padding: 20px 0 28px;
   font-size: 12px;
   color: var(--text-3);
-  letter-spacing: -0.01em;
+  letter-spacing: 0.01em;
 }
 
 footer p + p {
@@ -615,11 +625,12 @@ footer p + p {
 }
 
 /* ─── Scroll reveal ─── */
+/* Small travel + strong ease-out; groups are staggered from JS */
 .js .reveal {
   opacity: 0;
-  transform: translateY(24px);
-  transition: opacity 0.8s cubic-bezier(0.25, 0.1, 0.25, 1),
-              transform 0.8s cubic-bezier(0.25, 0.1, 0.25, 1);
+  transform: translateY(12px);
+  transition: opacity 0.5s var(--ease-out),
+              transform 0.5s var(--ease-out);
 }
 
 .js .reveal.in {
@@ -628,13 +639,48 @@ footer p + p {
 }
 
 .js .card.reveal {
-  transition: opacity 0.8s cubic-bezier(0.25, 0.1, 0.25, 1),
-              transform 0.6s cubic-bezier(0.25, 0.1, 0.25, 1),
-              box-shadow 0.35s cubic-bezier(0.25, 0.1, 0.25, 1);
+  transition: opacity 0.5s var(--ease-out),
+              transform 0.5s var(--ease-out),
+              box-shadow 0.25s var(--ease-out);
 }
 
-.js .card.reveal.in:hover {
-  transform: translateY(-3px) scale(1.005);
+/* ─── Hover (mouse only) ─── */
+/* Touch screens fake :hover and leave it stuck after a tap, so every hover
+   effect lives behind this query. Touch gets :active press feedback instead. */
+@media (hover: hover) and (pointer: fine) {
+  a:hover { text-decoration: underline; }
+  .btn:hover,
+  nav a:hover { text-decoration: none; }
+
+  nav a:hover { opacity: 1; }
+
+  .theme-toggle:hover {
+    opacity: 1;
+    background: var(--tag-bg);
+  }
+
+  .btn-primary:hover { background: var(--blue-hover); }
+
+  .btn-secondary:hover {
+    background: var(--blue);
+    color: #fff;
+  }
+
+  .card:hover,
+  .js .card.reveal.in:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-hover);
+  }
+
+  .carousel-btn:hover:not(:disabled) {
+    background: rgba(223, 223, 227, 0.72);
+    color: rgba(0, 0, 0, 0.64);
+  }
+
+  :root[data-theme="dark"] .carousel-btn:hover:not(:disabled) {
+    background: rgba(73, 73, 76, 0.84);
+    color: #fff;
+  }
 }
 
 /* ─── Responsive ─── */
@@ -674,7 +720,10 @@ footer p + p {
   .project-item { padding: 28px 24px 24px; }
 }
 
+/* Reduced motion: keep gentle fades, drop movement */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .card, .card:hover { transition: none; transform: none; }
+  .js .reveal { transform: none; }
+  .card, .card:hover, .js .card.reveal.in:hover { transform: none; }
+  .btn:active, .carousel-btn:active:not(:disabled), .theme-toggle:active { transform: none; }
 }
