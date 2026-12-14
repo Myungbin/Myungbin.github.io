@@ -9,11 +9,29 @@
   <!-- Phone status bar / browser chrome color; the script below keeps it in step with the toggle -->
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101011" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Icons -->
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+
+  <!-- Link previews (KakaoTalk, Slack, LinkedIn, X ...) -->
+  <link rel="canonical" href="https://myungbin.github.io/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://myungbin.github.io/" />
+  <meta property="og:title" content="Myungbin Gwak" />
+  <meta property="og:description" content="M.S. student in Artificial Intelligence at Chung-Ang University, researching recommender systems." />
+  <meta property="og:image" content="https://myungbin.github.io/og-image.jpg" />
+  <meta property="og:image:width" content="600" />
+  <meta property="og:image:height" content="600" />
+  <meta name="twitter:card" content="summary" />
+
+  <!-- Pretendard: SF Pro-like font for Windows/Android (Apple devices use SF Pro itself).
+       The dynamic subset only downloads the glyph ranges a page actually uses. -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+
   <!-- ✏️ style.css를 수정하면 ?v= 숫자를 올려주세요 (브라우저 캐시 갱신용) -->
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=7" />
   <script>
     // Apply the saved (or system) theme before first paint to avoid a flash.
     (function () {
@@ -73,7 +91,7 @@
     <section id="about" class="hero">
       <div class="container">
         <div class="photo reveal">
-          <img src="profile.jpg" alt="Myungbin Gwak" />
+          <img src="profile-sm.jpg" alt="Myungbin Gwak" width="320" height="320" fetchpriority="high" decoding="async" />
         </div>
         <p class="eyebrow reveal">M.S. Student · Artificial Intelligence</p>
         <h1 class="reveal">Myungbin Gwak</h1>
@@ -359,6 +377,8 @@
   </footer>
 
   <script>
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     // Dark / light toggle. A manual choice is remembered; otherwise follow the system setting.
     (function () {
       var d = document.documentElement;
@@ -366,7 +386,11 @@
       function saved() { try { return localStorage.getItem('theme'); } catch (e) { return null; } }
       document.querySelector('.theme-toggle').addEventListener('click', function () {
         var next = d.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        window.setTheme(next);
+        function apply() { window.setTheme(next); }
+        // Cross-fade the whole page at once instead of colors snapping piece by piece.
+        // An opacity fade is gentle enough to keep even with reduced motion.
+        if (document.startViewTransition) document.startViewTransition(apply);
+        else apply();
         try { localStorage.setItem('theme', next); } catch (e) {}
       });
       var onSystemChange = function (e) {
@@ -384,7 +408,34 @@
       onScroll();
     })();
 
-    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Wayfinding: highlight the nav link of the section crossing the middle of the screen.
+    (function () {
+      if (!('IntersectionObserver' in window)) return;
+      var links = {};
+      document.querySelectorAll('nav ul a[href^="#"]').forEach(function (a) {
+        links[a.getAttribute('href').slice(1)] = a;
+      });
+      var current = null;
+      function setActive(id) {
+        if (id === current) return;
+        if (current && links[current]) {
+          links[current].classList.remove('active');
+          links[current].removeAttribute('aria-current');
+        }
+        current = id;
+        if (id && links[id]) {
+          links[id].classList.add('active');
+          links[id].setAttribute('aria-current', 'location');
+        }
+      }
+      var spy = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) setActive(e.target.id);
+          else if (e.target.id === current) setActive(null);
+        });
+      }, { rootMargin: '-50% 0px -50% 0px' });
+      document.querySelectorAll('main section[id]').forEach(function (s) { spy.observe(s); });
+    })();
 
     // Project carousel: arrow buttons move exactly one card, even when clicked rapidly;
     // arrows hide when everything fits.
@@ -405,6 +456,9 @@
         nav.hidden = max <= 1;
         prev.disabled = pos <= 1;
         next.disabled = pos >= max - 1;
+        // Soft edge fades hint that more cards sit beyond the visible ones
+        track.classList.toggle('fade-left', track.scrollLeft > 1);
+        track.classList.toggle('fade-right', track.scrollLeft < max - 1);
       }
       function go(dir) {
         // Count from where the carousel is heading, not where it is mid-scroll,

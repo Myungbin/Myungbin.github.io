@@ -25,8 +25,9 @@
   /* Strong ease-out: fast start, gentle settle (built-in `ease` is too weak) */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
+  /* Apple devices: SF Pro (system). Everything else: Pretendard, an SF Pro-like web font. */
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
-          "Inter", "Helvetica Neue", "Apple SD Gothic Neo", "Pretendard",
+          "Pretendard Variable", "Pretendard", "Helvetica Neue", "Apple SD Gothic Neo",
           "Segoe UI", Arial, sans-serif;
 }
 
@@ -106,9 +107,20 @@ body {
   letter-spacing: 0;
   color: var(--text);
   background: var(--bg);
-  transition: background-color 0.3s ease, color 0.3s ease;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Theme switch: the whole page cross-fades via the View Transitions API. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.3s;
+  animation-timing-function: ease;
+}
+
+/* Browsers without View Transitions at least ease the page background */
+@supports not (view-transition-name: none) {
+  body { transition: background-color 0.3s ease, color 0.3s ease; }
 }
 
 a {
@@ -185,8 +197,13 @@ nav a {
   font-size: 12px;
   letter-spacing: 0.01em;  /* small text reads better slightly open */
   color: var(--text);
-  opacity: 0.8;
+  opacity: 0.72;
   transition: opacity 0.2s ease;
+}
+
+/* Section currently on screen */
+nav a.active {
+  opacity: 1;
 }
 
 /* Theme toggle (hidden without JS, since it can't work then) */
@@ -217,9 +234,28 @@ nav a {
   outline-offset: 2px;
 }
 
-.theme-toggle .icon-sun { display: none; }
-:root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
-:root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+/* Sun and moon sit on top of each other and swap with a quick blur + scale */
+.theme-toggle { position: relative; }
+
+.theme-toggle svg {
+  position: absolute;
+  transition: opacity 0.2s var(--ease-out),
+              transform 0.2s var(--ease-out),
+              filter 0.2s var(--ease-out);
+}
+
+.theme-toggle .icon-sun,
+:root[data-theme="dark"] .theme-toggle .icon-moon {
+  opacity: 0;
+  transform: scale(0.6) rotate(-30deg);
+  filter: blur(2px);
+}
+
+:root[data-theme="dark"] .theme-toggle .icon-sun {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
 
 nav .brand { margin-right: auto; }
 
@@ -491,6 +527,22 @@ h2 {
   display: none;
 }
 
+/* Edge fades (toggled from JS) show there is more to swipe to */
+.carousel-track.fade-right {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+}
+
+.carousel-track.fade-left {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 56px);
+  mask-image: linear-gradient(to right, transparent, #000 56px);
+}
+
+.carousel-track.fade-left.fade-right {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+}
+
 .carousel-track:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: -2px;
@@ -726,4 +778,5 @@ footer p + p {
   .js .reveal { transform: none; }
   .card, .card:hover, .js .card.reveal.in:hover { transform: none; }
   .btn:active, .carousel-btn:active:not(:disabled), .theme-toggle:active { transform: none; }
+  .theme-toggle svg { transform: none !important; filter: none !important; }  /* icons just fade */
 }
